@@ -26,7 +26,6 @@
     }
     root.dataset.visual=preference('visual',['original','coral','iris','violet','sky'],'coral');
     root.dataset.corners=preference('corners',['original','square','small','round','cut'],'original');
-    root.dataset.backdrop=preference('backdrop',['solid','flow'],'solid');
   })();
 </script>
 <style>
@@ -104,7 +103,7 @@
     box-shadow:0 12px 36px #10192e20,0 1px 5px #10192e0c;
   }
   .panel-top { justify-content:space-between; margin-bottom:8px; min-height:30px; }
-  .panel-top strong, .picker-panel legend, .backdrop-row > strong { font-size:13px; font-weight:600; }
+  .panel-top strong, .picker-panel legend { font-size:13px; font-weight:600; }
   #nativeStyle {
     display:inline-flex; align-items:center; gap:6px; padding:5px 9px; color:var(--ink);
     border:1px solid var(--line); border-radius:7px; font-size:12px; background:var(--tint);
@@ -132,7 +131,6 @@
     content:""; width:21px; height:21px; border-radius:50%; background:var(--sample);
     box-shadow:inset 0 0 0 1px #182c4314;
   }
-  .corners { margin-bottom:14px; }
   .corners span::before {
     content:""; width:25px; height:18px; box-sizing:border-box; border:1.5px solid currentColor;
   }
@@ -146,11 +144,6 @@
     .corners [value="cut"] + span::before { background:none; clip-path:none; border-radius:5px; corner-shape:bevel; }
   }
   .panel-divider { height:1px; margin:12px 0; background:var(--line); }
-  .backdrop-row { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); padding-top:12px; }
-  .backdrops { grid-template-columns:repeat(2,66px); gap:2px; border-radius:9px; padding:3px; background:var(--tint); }
-  .backdrops span { height:31px; border-radius:7px; font-size:13px; }
-  .backdrops :checked + span { background:var(--paper); border-color:transparent; box-shadow:0 1px 3px #10192e20; }
-  #reduced { margin-top:8px; color:var(--muted); font-size:12px; }
   @media (max-width:355px) {
     .picker-panel { padding:11px; }
     .style-choices { gap:2px; }
@@ -164,8 +157,6 @@
   .theme-option:hover,.theme-option[aria-pressed="true"] { background:var(--tint); }
   .theme-option[aria-pressed="true"] { box-shadow:inset 0 0 0 1px var(--accent); }
   :is(input,select,button,summary):focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
-  #flow { position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
-  :root[data-backdrop="flow"] body { isolation:isolate; }
   @media (min-width:401px) and (max-width:544px) {
     .style-picker { position:static; }
     .appearance-controls { position:relative; }
@@ -268,11 +259,10 @@
     .picker-panel { right:-12px; }
     .selection { display:none; }
   }
-  @media print { .appearance-controls,#flow { display:none !important; } }
+  @media print { .appearance-controls { display:none !important; } }
 </style>
 </head>
 <body>
-<canvas id="flow" aria-hidden="true" hidden></canvas>
 <div class="wrap">
   <div class="page-header">
     <div class="header-copy">
@@ -288,7 +278,7 @@
         <div id="stylePanel" class="picker-panel" hidden>
           <div class="panel-top">
             <strong id="colorTitle">配色</strong>
-            <button type="button" id="nativeStyle" title="恢复原版配色、标准圆角和纯色背景，保留明暗模式">
+            <button type="button" id="nativeStyle" title="恢复原版配色和标准圆角，保留明暗模式">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v4h4M2 6a6 6 0 1 1 .6 5"/></svg>
               原生样式
             </button>
@@ -311,14 +301,6 @@
               <label><input type="radio" name="corners" value="cut"><span>切角</span></label>
             </div>
           </fieldset>
-          <div class="backdrop-row">
-            <strong id="backgroundTitle">背景</strong>
-            <div class="style-choices backdrops" role="radiogroup" aria-labelledby="backgroundTitle">
-              <label><input type="radio" name="backdrop" value="solid"><span>纯色</span></label>
-              <label><input type="radio" name="backdrop" value="flow"><span>流动</span></label>
-            </div>
-          </div>
-          <div id="reduced" hidden>系统已开启减少动态效果，背景保持静止</div>
         </div>
       </div>
       <div class="theme-picker" role="group" aria-label="明暗模式">
@@ -1094,7 +1076,6 @@ buildFullViaTable();
   const trigger=document.getElementById('styleButton');
   const selection=document.getElementById('selection');
   const panel=document.getElementById('stylePanel');
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const controls=panel.querySelectorAll('input[type="radio"]');
   function save(name,value){
     root.dataset[name]=value;
@@ -1111,13 +1092,11 @@ buildFullViaTable();
       input.checked=root.dataset[input.name]===input.value;
       if(input.checked)labels[input.name]=input.nextElementSibling.textContent;
     }
-    const {visual,corners,backdrop}=root.dataset;
-    const native=visual==='original' && corners==='original' && backdrop==='solid';
+    const {visual,corners}=root.dataset;
+    const native=visual==='original' && corners==='original';
     selection.textContent=native?'原生样式':labels.visual+' · '+labels.corners;
-    trigger.title=selection.textContent+' · '+labels.backdrop;
+    trigger.title=selection.textContent;
     trigger.setAttribute('aria-label','样式，'+trigger.title);
-    document.getElementById('reduced').hidden=!(reduce.matches && backdrop==='flow');
-    updateFlow();
   }
   panel.addEventListener('change',event=>{
     const input=event.target;
@@ -1128,7 +1107,6 @@ buildFullViaTable();
   document.getElementById('nativeStyle').addEventListener('click',()=>{
     save('visual','original');
     save('corners','original');
-    save('backdrop','solid');
     sync();
     close(true);
   });
@@ -1147,133 +1125,7 @@ buildFullViaTable();
   document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!picker.contains(e.target))close()});
   picker.addEventListener('focusout',e=>{if(!panel.hidden&&e.relatedTarget&&!picker.contains(e.relatedTarget))close()});
 
-  // Procedural backdrop. No video, image assets or network requests.
-  const canvas=document.getElementById('flow');
-  const surface=document.createElement('canvas');
-  surface.width=surface.height=280;
-  const brush=surface.getContext('2d');
-  const ctx=canvas.getContext('2d');
-  const palettes={
-    original:['#dce6f4','#bacce7','#eef2f7','#78a1db','#506c9f','#253d66','#f5fbff'],
-    coral:['#f84d67','#ff7654','#ffaf70','#fa2260','#822074','#330c3c','#ffe29b'],
-    iris:['#0885ff','#b48eff','#62a7f9','#4553fb','#5522ac','#241475','#baf8ff'],
-    violet:['#814cfa','#9b67fb','#c2a3f8','#5b2eed','#210eaa','#09085d','#faccff'],
-    sky:['#20aafa','#28baff','#91defe','#1763fb','#5316c6','#131486','#b4ffff']
-  };
-  const pi=Math.PI;
-  let frame=0, previous=0, elapsed=0, scale=1;
-  function wash(c,x,y,w,h,angle,color,alpha){
-    c.save(); c.translate(x,y); c.rotate(angle); c.scale(w,h);
-    const g=c.createRadialGradient(0,0,0,0,0,1);
-    g.addColorStop(0,color); g.addColorStop(.38,color+'bc'); g.addColorStop(.72,color+'43'); g.addColorStop(1,color+'00');
-    c.globalAlpha=alpha; c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
-  }
-  function drawBloom(t,key,p){
-    const c=brush;
-    c.clearRect(0,0,280,280);
-    c.save();c.translate(140,147+4*Math.sin(t));c.rotate(.08*Math.sin(t*.8)-.12);
-    if(key==='violet'){
-      // Soft bell and trailing filaments.
-      const pulse=Math.sin(t*1.7);
-      c.rotate(.31+.13*Math.cos(t));
-      for(let i=0;i<15;i++){
-        const x=(i-7)*7, drift=Math.sin(t+i*.46)*14;
-        c.beginPath();c.moveTo(x,-12);
-        c.bezierCurveTo(x+drift,25,x*.68+drift,48,x+16*Math.cos(t+i*.32),85+22*Math.sin(i*17));
-        c.strokeStyle=p[4]+'67'; c.lineWidth=i%3===0?2.2:.9; c.stroke();
-      }
-      wash(c,0,-33,98+6*pulse,57-3*pulse,0,p[4],.94);
-      for(let i=0;i<24;i++){
-        const a=pi*(i+.5)/24;
-        wash(c,(65+6*pulse)*Math.cos(a),-10-(49-4*pulse)*Math.sin(a),20,10,pi/2-a,p[6],.30);
-      }
-      wash(c,0,-21,76,35,0,p[5],.88);
-      wash(c,-28,-53,34,7,-.4,p[6],.79);
-    }else{
-      const wide=key==='iris', airy=key==='sky';
-      const count=wide?10:airy?5:7;
-      c.scale(wide?1.15:1,wide?.86:1);
-      const spread=wide?1.91:airy?1.83:1.28;
-      wash(c,0,-36,102,70,0,p[3],.75);
-      for(let j=0;j<count;j++){
-        const f=2*j/(count-1)-1, phase=t*1.18+j*2.39;
-        const a=f*(spread+.085*Math.sin(t))+.055*Math.sin(phase);
-        const size=(82+9*Math.sin(2.71*j)+6*Math.cos(phase))*(1-.15*Math.abs(f));
-        const bend=9*Math.sin(phase*.8)+f*3;
-        c.save(); c.rotate(a);
-        const hue=j%3===1?p[4]:p[3];
-        wash(c,bend*.6,-size*.57,44,size*.82,.1,hue,.77);
-        for(let k=0;k<13;k++){
-          const q=k/13;
-          const x=bend*q*q+Math.sin(q*5+phase)*2;
-          const r=7+(airy?32:29)*Math.sin(q*pi*.89);
-          wash(c,x,-q*size,r,17,.2+q*bend/23,q<.25?p[5]:hue,.39);
-          wash(c,x+r*.35,-q*size,r*.49,17,bend/48,p[6],.06+.12*q);
-          wash(c,x-r*.28,-q*size,r*.48,16,.2,p[4],.13);
-        }
-        wash(c,bend*.7,-size*.62,17,32,.16,p[j%2?6:2],.56);
-        wash(c,bend*.7,-size*.74,9,21,.13,p[6],.37);
-        wash(c,-1,-11,8,26,0,p[5],.46);
-        c.restore();
-      }
-      wash(c,0,-4,38,26,0,p[5],.91);
-      for(let n=0;n<27;n++)wash(c,-n*.48+Math.sin(n*.14+t)*2,n*2,4,7,.3,p[5],.48*(1-n/27));
-    }
-    c.restore();
-  }
-  function paint(t){
-    const key=root.dataset.visual, p=palettes[key],dark=root.dataset.theme==='dark';
-    const w=canvas.width,h=canvas.height;
-    ctx.clearRect(0,0,w,h);
-    const g=ctx.createLinearGradient(0,0,key==='iris'?w:w*.05,h);
-    g.addColorStop(0,p[0]);g.addColorStop(.55,p[1]);g.addColorStop(1,p[2]);
-    ctx.fillStyle=g;ctx.globalAlpha=dark?.36:.83;ctx.fillRect(0,0,w,h);
-    wash(ctx,w*(.72+.14*Math.sin(t)),h*.22,w*.55,h*.6,0,p[1],dark?.20:.42);
-    const room=Math.max(20*scale,(w-980*scale)/2);
-    const size=Math.min(h*.74,Math.max(235*scale,room*1.59));
-    drawBloom(t,key,p);
-    ctx.globalAlpha=dark?.84:.89;
-    ctx.save();
-    ctx.translate(room*.50,h*(.425+.026*Math.cos(t)));ctx.rotate(.10);
-    ctx.drawImage(surface,-size*.5,-size*.5,size,size);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(w+room*.12,h*(.82+.03*Math.sin(t)));ctx.rotate(-.82);
-    ctx.globalAlpha=.4;
-    ctx.drawImage(surface,-size,-size,size*2,size*2);
-    ctx.restore();
-    // Quiet band under header text, including on narrow screens.
-    const shade=ctx.createLinearGradient(0,0,0,Math.max(275*scale,h*.34));
-    const base=getComputedStyle(root).getPropertyValue('--bg').trim();
-    shade.addColorStop(0,base+'fc');shade.addColorStop(innerWidth<650?.68:.37,base+'ed');shade.addColorStop(1,base+'00');
-    ctx.globalAlpha=1;ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
-  }
-  function loop(now){
-    if(now-previous>=50){
-      elapsed+=Math.min(100,now-previous)/1000;
-      previous=now;
-      paint(elapsed*.81);
-    }
-    frame=requestAnimationFrame(loop);
-  }
-  function updateFlow(){
-    cancelAnimationFrame(frame);
-    canvas.hidden=root.dataset.backdrop!=='flow'||!ctx||!brush;
-    if(canvas.hidden||document.hidden)return;
-    scale=Math.min(.8,1350/innerWidth,960/innerHeight);
-    canvas.width=Math.round(innerWidth*scale);canvas.height=Math.round(innerHeight*scale);
-    previous=performance.now();
-    paint(elapsed*.81);
-    if(!reduce.matches)frame=requestAnimationFrame(loop);
-  }
-  addEventListener('resize',updateFlow);
-  document.addEventListener('visibilitychange',updateFlow);
-  new MutationObserver(updateFlow).observe(root,{attributes:true,attributeFilter:['data-theme']});
-  if(reduce.addEventListener)reduce.addEventListener('change',sync);
-  else if(reduce.addListener)reduce.addListener(sync);
   sync();
-
-
 })();
 </script>
 </body>
