@@ -1,21 +1,23 @@
-# 金属与过孔最大允许电流计算器
+# Metal and Via Current Limit Calculator
 
-这款离线工具根据结温和版图尺寸，估算金属线和单个过孔的最大允许电流（**Imax**），并显示计算公式和适用的电迁移（EM）规则。当前版本采用 **TSMC N12** 的工艺规则。
+**English** · [简体中文](./README.zh-CN.md)
 
-## 使用方法
+Estimate the maximum current (**Imax**) a metal trace or a single via can carry at a given junction temperature. This offline calculator uses **TSMC N12** electromigration (EM) rules and shows the formula and rule behind each result.
 
-1. 打开 [计算器文件](./em-current-calculator-tsmcN12.html)，点击右上角的下载按钮。用浏览器打开下载的 HTML 文件，无需安装。
-2. 选择结温（默认 110 °C），按页面提示输入尺寸（µm）。修改参数后，结果会自动更新。
+## How to use it
 
-| 计算对象 | 需要填写或选择 | 计算结果 |
+1. Open the [calculator file](./em-current-calculator-tsmcN12.html), click the download icon in the upper right, and open the saved HTML file in your browser. No installation is required.
+2. Select the junction temperature (结温, default 110 °C). Enter widths (宽度) and lengths (长度) in µm. Results update as you change the inputs.
+
+| Section | Inputs | Result |
 | --- | --- | --- |
-| 金属线 | 金属层、线宽、线长（AP 只需线宽） | 该线段的电流上限（mA） |
-| 过孔 | 过孔层、孔型与尺寸、上下层金属的长宽（RV 无需输入长宽） | **每个孔**的电流上限（mA） |
+| Metal (金属布线层) | Metal layer, width and length. AP needs only the width. | Current limit for the trace in mA |
+| Via (过孔) | Via level, type and size, plus the length and width of the metal above and below. RV needs no metal dimensions. | Current limit **per via** in mA |
 
-若页面提示“需过孔阵列”，显示的是满足阵列条件时的单孔电流上限。
+**需过孔阵列** means “via array required.” The displayed limit applies to each via only when the array meets the rule.
 
-## 开发其他工艺版本
+## Adapt it to another process
 
-欢迎 Fork 本仓库，把这个 HTML 文件作为新工艺计算器的模板。你可以按目标工艺修改层定义、金属与过孔的计算规则和温度修正系数，也可以将模板、可共享的工艺资料和需求交给 AI 辅助开发。
+Fork this repository and use the HTML file as a template. Update the layer definitions, metal and via rules, and temperature factors for your process. You can also give an AI assistant the template, your requirements, and process information you have permission to share.
 
-适配后，建议对照工艺手册复算典型值和规则分段处的边界值。最终请以该工艺的 EM 签核结果为准。
+Check representative cases and rule boundaries against your process manual. Use your process-specific EM signoff flow for final verification.
